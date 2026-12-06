@@ -4,15 +4,18 @@ import { verifyJwtToken } from '../utils/jwt.js';
 
 let ioInstance = null;
 
+const VERCEL_ORIGIN_REGEX = /^https:\/\/[a-z0-9-]+\.vercel\.app$/i;
+
 export function initSocket(httpServer, allowedOrigins = []) {
   ioInstance = new Server(httpServer, {
     cors: {
       origin: (origin, callback) => {
         if (!origin) return callback(null, true);
-        if (allowedOrigins.includes(origin)) {
+        const normalized = origin.replace(/\/+$/, '');
+        if (allowedOrigins.includes(normalized) || VERCEL_ORIGIN_REGEX.test(normalized)) {
           return callback(null, true);
         }
-        return callback(new Error('Origin not allowed by Socket.IO CORS policy'));
+        return callback(null, false);
       },
       credentials: true,
       methods: ['GET', 'POST'],
