@@ -1,7 +1,27 @@
 import Booking from '../models/Booking.js';
 import Service from '../models/Service.js';
 import User from '../models/User.js';
+import { seedMissingDemoData } from '../seed/seedData.js';
 import { asCleanString, escapeCsvCell, escapeRegex } from '../utils/sanitize.js';
+
+export async function seedDemoData(req, res, next) {
+  try {
+    const stats = await seedMissingDemoData({ currentAdminId: req.user._id });
+    const totalCreated =
+      stats.usersCreated + stats.servicesCreated + stats.bookingsCreated + stats.faqsCreated;
+
+    return res.status(200).json({
+      success: true,
+      message:
+        totalCreated > 0
+          ? `Sample data loaded into MongoDB (${stats.usersCreated} users, ${stats.servicesCreated} services, ${stats.bookingsCreated} bookings, ${stats.faqsCreated} FAQs).`
+          : 'Sample data is already present in MongoDB.',
+      stats,
+    });
+  } catch (error) {
+    return next(error);
+  }
+}
 
 export async function getAdminOverview(req, res, next) {
   try {
